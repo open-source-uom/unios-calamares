@@ -1,7 +1,7 @@
 # Maintainer: Apostolos Chalis <achalis@csd.auth.gr>
 pkgname=unios-calamares
 pkgver=3.4.3
-pkgrel=1
+pkgrel=2
 pkgdesc="Distribution-independent installer framework (UniOS fork)"
 arch=('x86_64')
 url="https://github.com/open-source-uom/unios-calamares"

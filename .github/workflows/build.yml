@@ -1,0 +1,39 @@
+name: Build
+
+on:
+  push:
+    branches: [ "calamares" ]
+  pull_request:
+    branches: [ "calamares" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      # Without git, checkout downloads a tarball with no history
+      - name: Install git
+        run: pacman -Syu --noconfirm --needed git
+
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          . ./PKGBUILD
+          pacman -S --noconfirm --needed "${depends[@]}" "${makedepends[@]}"
+
+      # The PKGBUILD always gets the calamares branch from GitHub, so point
+      # it to the checkout. makepkg refuses to run as root.
+      - name: Build package
+        run: |
+          useradd -m builder
+          chown -R builder .
+          sudo -u builder git branch -f ci HEAD
+          sed -i "s|^source=.*|source=('unios-calamares::git+file://$PWD#branch=ci')|" PKGBUILD
+          sudo -u builder env BUILDDIR=/tmp/build PKGDEST=/tmp makepkg --noconfirm
+
+      - name: Check for missing libraries
+        run: |
+          pacman -U --noconfirm /tmp/unios-calamares-[0-9]*.pkg.tar.zst
+          ./ci/check-libs.sh

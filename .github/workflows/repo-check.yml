@@ -1,0 +1,25 @@
+name: Check unios-repo package
+
+on:
+  schedule:
+    - cron: "0 8 * * 1"
+  workflow_dispatch:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    container: archlinux:base-devel
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      # Only checked here and thrown away, so skip the signing key setup.
+      # The package also uses kcrash, kpackage and kparts, which are on the ISO
+      # through KDE but aren't in its depends.
+      - name: Install from unios-repo
+        run: |
+          printf '[unios-repo]\nSigLevel = Never\nServer = https://packages.unios-project.eu/packages/$arch\n' >> /etc/pacman.conf
+          pacman -Syu --noconfirm unios-repo/unios-calamares kcrash kpackage kparts
+
+      - name: Check for missing libraries
+        run: ./ci/check-libs.sh
